@@ -9,7 +9,7 @@ enum SettingsWindowPresenter {
 
     private static var openWindow: (@MainActor () -> Void)?
     private static var parentWindowProvider: (@MainActor () -> NSWindow?)?
-    private static weak var settingsWindow: NSWindow?
+    private static var settingsWindow: NSWindow?
     private static var pendingNavigationTarget: SettingsNavigationTarget?
     private static var pendingContentNavigationTarget: SettingsNavigationTarget?
     private static var shouldOpenWhenConfigured = false
@@ -33,6 +33,7 @@ enum SettingsWindowPresenter {
         let shouldFocusAfterConfiguration = settingsWindow !== window
         settingsWindow = window
         window.identifier = NSUserInterfaceItemIdentifier(windowIdentifier)
+        window.isReleasedWhenClosed = false
         window.isRestorable = false
         window.minSize = minimumSize
         window.contentMinSize = minimumSize
@@ -107,6 +108,12 @@ enum SettingsWindowPresenter {
 
 #if DEBUG
     static func resetForTests() {
+        let retainedSettingsWindow = settingsWindow
+        for window in NSApp.windows where window === retainedSettingsWindow || window.identifier?.rawValue == windowIdentifier {
+            window.orderOut(nil)
+            window.identifier = nil
+            window.close()
+        }
         openWindow = nil
         parentWindowProvider = nil
         settingsWindow = nil
